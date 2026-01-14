@@ -55,10 +55,16 @@ def start():
         t.cancel()
     logger.debug('Starting grpc server..')
     server = grpc.server(ThreadPoolExecutor(max_workers=1))
-    p = server.add_insecure_port('127.0.0.1:0')
+    sock_path = '/tmp/gauge-python.sock'
+    try:
+        if os.path.exists(sock_path): os.remove(sock_path)
+    except Exception:
+        pass
+    p = server.add_insecure_port('unix:' + sock_path)
+    p = 1
     handler = handlers.GrpcServiceHandler(server)
     spg.add_RunnerServicer_to_server(handler, server)
-    logger.info('Listening on port:{}'.format(p))
+    logger.info('Listening on port:unix:' + sock_path)
     server.start()
     t = threading.Thread(name="listener", target=handler.wait_for_kill_event)
     t.start()
